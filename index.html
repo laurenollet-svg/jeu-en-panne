@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Le jeu en panne</title>
+<meta name="claude:search" content="Mission jouable de programmation pour des élèves de CM1 et CM2. Un petit jeu vidéo avec un gabian et des poissons volants est en panne : l'élève répare son programme en quatre épreuves (corriger, ordonner, répéter, choisir une condition), puis règle son propre jeu, y joue et le partage. Décor de mer ensoleillée, blocs de code colorés.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#ffd23f;color:#12284b;font:500 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,42px);font-weight:800}
+h2{font-size:27px}
+p{margin:0 0 10px}
+header,main,footer{padding-inline:max(16px,3vw);max-width:1300px;margin:auto}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding-block:16px 12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,select,input{font:700 17px Nunito,sans-serif;color:inherit;border-radius:12px;min-height:46px}
+button{border:0;background:#fff;padding:8px 16px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid #e4472d;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+nav button{min-width:46px;padding:6px 14px;background:#ffe791}
+nav button[aria-current=step]{background:#12284b;color:#fff}
+.marque{display:flex;align-items:center;gap:16px}#revoir{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #12284b;border-radius:99px;padding:6px 18px 6px 14px;white-space:nowrap}#revoir:hover{background:#12284b;color:#fff}
+nav button.ok::after{content:" ✓"}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.ecran{background:#12284b;border-radius:26px;padding:14px}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;touch-action:none}
+.manette{display:flex;gap:12px;align-items:center;justify-content:center;padding-top:12px;color:#fff}
+.manette button{color:#12284b;background:#ffd23f;font-size:20px;min-width:120px;touch-action:none;user-select:none;-webkit-user-select:none}
+.cadre{position:relative}
+.titre{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;padding:0 6px 10px;font:800 22px/1.2 "Baloo 2",sans-serif}
+.etat{font:800 15px Nunito,sans-serif;background:#ffffff26;border-radius:99px;padding:5px 14px}
+.etat.on{background:#c9f0df;color:#12284b}
+.voile{position:absolute;inset:0;border-radius:16px;background:#12284bb8;color:#fff;display:grid;place-content:center;text-align:center;padding:16px;gap:4px}
+.voile[hidden]{display:none}.voile strong{font:800 clamp(24px,3.4vw,38px)/1.1 "Baloo 2",sans-serif}
+.sur{font:800 22px/1.2 "Baloo 2",sans-serif;display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:12px}.sur span{font:800 15px Nunito,sans-serif;background:#e8f4fb;border-radius:99px;padding:5px 14px}
+.manette[hidden]{display:none}
+.nuit{position:fixed;inset:0;background:#0b1a33c4;z-index:10}
+.vise{position:relative;z-index:11}#tester.vise{outline:5px solid #ffd23f;outline-offset:4px}
+.accueil{position:fixed;inset:0;z-index:20;background:#ffd23f;overflow:auto;display:grid;padding:24px max(16px,4vw)}
+.accueil:focus{outline:0}.accueil>div{margin:auto;max-width:1160px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 44px;align-items:center;font-size:19px}
+.accueil img{display:block;width:100%;border-radius:20px;border:12px solid #12284b}
+.accueil h1{font-size:clamp(32px,4.4vw,54px);margin-bottom:14px;text-wrap:balance}
+.accueil ol{list-style:none;padding:0;margin:14px 0 16px;display:grid;gap:7px;counter-reset:n}.accueil li{counter-increment:n;display:flex;gap:12px;align-items:center;font-weight:700}
+.accueil li::before{content:counter(n);flex:none;width:32px;height:32px;border-radius:50%;background:#12284b;color:#fff;display:grid;place-content:center;font:800 18px/1 "Baloo 2"}
+.accueil .go{font-size:21px;padding:12px 30px}
+.guide{position:absolute;z-index:12;width:min(390px,calc(100vw - 24px));background:#fff;border-radius:22px;padding:22px;font-size:18px}
+.guide::before{content:"";position:absolute;width:26px;height:26px;background:#fff;transform:rotate(45deg);border-radius:5px}
+.guide.g::before{left:-10px;top:34px}.guide.d::before{right:-10px;top:var(--f,34px)}.guide.h::before{top:-10px;left:60px}.guide.b0::before{bottom:-10px;left:60px}
+.barre{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:14px}
+.barre button{padding:8px 22px}.barre button[hidden]{display:none}
+#boite{margin:12px 0 0;background:#fff}
+.victoire{position:fixed;inset:0;z-index:20;background:#0b1a33c4;display:grid;padding:16px;overflow:auto}
+.victoire>div{position:relative;margin:auto;width:min(520px,100%);background:#fff;border-radius:26px;overflow:hidden;text-align:center;font-size:18px;animation:pop .35s ease-out}
+.victoire>div:focus{outline:0}.victoire img{display:block;width:100%;aspect-ratio:16/7;object-fit:cover;object-position:50% 25%}
+.victoire .t{padding:22px 26px 26px}.victoire h2{font-size:38px;margin-bottom:10px}.victoire .act{justify-content:center;margin-top:18px}.victoire .act button:not(.go){background:#dcebf7}
+.conf{position:absolute;top:-16px;width:11px;height:16px;border-radius:3px;animation:tombe 2.4s linear both;pointer-events:none}
+@keyframes pop{from{transform:scale(.85);opacity:0}}@keyframes tombe{to{transform:translateY(560px) rotate(620deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.victoire>div{animation:none}.conf{display:none}}
+.guide:focus{outline:0}.guide h2{margin-bottom:8px}.guide ol{margin:0 0 12px;padding-left:24px}.guide li{padding:2px 0}
+.guide .act{justify-content:space-between;align-items:center;margin-top:14px}.guide .act button:not(.next){background:#dcebf7}
+.fiche{background:#fff;border-radius:26px;padding:22px}
+.prog{background:#e8f4fb;border-radius:18px;padding:14px;margin:14px 0;display:grid;gap:7px;justify-items:start}
+.b{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;color:#fff;font-weight:800;min-height:46px;text-align:left}
+.ev{background:#8a5a00}.mv{background:#1d62b8}.sc{background:#b3370f}.lo{background:#7a3d9e}.co{background:#0b7568}
+.in{margin-left:26px}
+button.b:hover{filter:brightness(1.12)}
+.sel{outline:4px solid #e4472d;outline-offset:2px}
+.b select,.b input{border:0;background:#fff;color:#12284b;padding:4px 10px}
+.b input{width:74px;text-align:center}
+.rang{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;width:100%}
+.rang button{padding:4px 14px;background:#fff}
+.act{display:flex;flex-wrap:wrap;gap:10px}
+.go{background:#c9361d;color:#fff}
+.next{background:#12284b;color:#fff}
+.dit{border-radius:16px;padding:12px 16px;margin:14px 0 0;background:#fff0c2}
+.dit.bon{background:#c9f0df}.dit:empty{display:none}
+.choix{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.choix button{background:#dcebf7}
+.res{list-style:none;padding:0;margin:10px 0}.res li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:2px solid #e8f4fb}
+.prof{background:#12284b;color:#fff;margin-top:36px;padding-block:38px 44px}
+.prof>div{max-width:1300px;margin:auto;padding-inline:max(16px,3vw)}
+.prof .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 30px;margin:22px 0}
+.prof h3{font-size:21px;color:#ffd23f;margin-bottom:6px}.prof p{max-width:68ch}
+small{font-size:14px}
+@media(max-width:820px){.accueil>div{grid-template-columns:minmax(0,1fr);gap:18px;font-size:17px}.accueil img{border-width:8px}main{grid-template-columns:minmax(0,1fr)}.fiche{padding:18px}.guide{padding:18px;font-size:17px;width:calc(100vw - 32px)}}
+</style></head><body>
+<header><div class="marque"><button id="revoir"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Accueil</button><h1>Le jeu en panne</h1></div><nav id="nav" aria-label="Étapes"></nav></header>
+<main>
+<section class="ecran" id="ecran"><div class="titre">Ton jeu<span class="etat" id="etat" role="status"></span></div><div class="cadre"><canvas id="cv" width="1600" height="900" role="img" aria-label="Le jeu : un gabian vole au-dessus de la mer et attrape des poissons volants"></canvas><div class="voile" id="voile"><strong>Le jeu est arrêté</strong><span id="vt"></span></div></div>
+<div class="manette" id="manette"><button id="haut" aria-label="Flèche haut">↑</button><button id="bas" aria-label="Flèche bas">↓</button></div></section>
+<div><section class="fiche" id="fiche" aria-live="polite"></section><div class="barre"><button id="aide">Aide</button><button class="next" id="suiv">Étape suivante</button></div><p class="dit" id="boite" aria-live="polite"></p></div>
+</main>
+<section class="prof"><div>
+<h2>Fiche de la mission</h2>
+<p style="margin-top:10px">Programmation, CM1-CM2 (cycle 3). Compétence 3.4 du CRCN, « Programmer », niveau 1 : lire et construire un algorithme qui comprend des instructions simples.</p>
+<div class="g">
+<div><h3>Objectifs d’apprentissage</h3><p>Repérer et corriger une erreur dans un programme. Ordonner une suite d’instructions. Utiliser une boucle et une instruction conditionnelle.</p></div>
+<div><h3>Modalités</h3><p>Travail individuel, sur ordinateur ou tablette. Durée indicative : 15 minutes. Aucune connaissance préalable de Scratch n’est requise.</p></div>
+<div><h3>Démarche</h3><p>L’élève formule une réponse, exécute le programme, observe le résultat, puis modifie sa réponse si nécessaire.</p></div>
+<div><h3>Rétroaction et étayage</h3><p>L’erreur est visible à l’écran et suivie d’un indice. Une aide est disponible à tout moment ; elle s’affiche après deux essais non réussis.</p></div>
+<div><h3>Critères de réussite</h3><p>Le programme de chaque activité produit le résultat attendu. Dans le défi, l’élève paramètre un jeu qu’il est possible de gagner.</p></div>
+<div><h3>Prolongement en classe</h3><p>Les élèves échangent les réglages de leur jeu, testent celui d’un camarade et proposent une amélioration argumentée.</p></div>
+</div>
+<p><small>Proposition de Laure Nollet. Maquette indépendante, qui n’est pas un produit de Pix.</small></p>
+</div></section>
+<script>
+{
+const $=s=>document.querySelector(s),cv=$('#cv'),c=cv.getContext('2d'),W=800,H=450;
+c.scale(2,2);
+const lent=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NOMS=['Corriger','Ordonner','Répéter','Si… alors','Défi'];
+let etat={pas:0,fait:[0,0,0,0,0],essais:[0,0,0,0,0]};
+let g,items,score,vies,bulle,run=0,touche=0,mode='',partie=null,neuf=true,attente=null;
+const rep={e1:'descendre',ordre:[3,1,0,2],e3:'',s1:'',a1:'',s2:'',a2:'',d:[2,20,15]};
+
+/* ---------- décor ---------- */
+const fond=document.createElement('canvas');fond.width=1600;fond.height=900;
+{const f=fond.getContext('2d');f.scale(2,2);
+const poly=(col,p)=>{f.fillStyle=col;f.beginPath();p.forEach(([x,y],i)=>i?f.lineTo(x,y):f.moveTo(x,y));f.fill()};
+let gr=f.createLinearGradient(0,0,0,330);gr.addColorStop(0,'#45b3e8');gr.addColorStop(1,'#c9ecf7');f.fillStyle=gr;f.fillRect(0,0,W,H);
+f.fillStyle='#fff3b8';f.beginPath();f.arc(660,80,42,0,7);f.fill();
+f.fillStyle='#ffffffb0';for(const[x,y,r]of[[120,70,24],[150,60,32],[185,72,24],[430,110,18],[455,102,25],[482,112,17]]){f.beginPath();f.arc(x,y,r,0,7);f.fill()}
+// une île au loin, puis la mer en vagues de plus en plus proches
+f.fillStyle='#8fc3d3';f.beginPath();f.moveTo(470,262);f.quadraticCurveTo(520,226,560,240);f.quadraticCurveTo(610,206,680,262);f.fill();
+f.fillStyle='#79b2c5';f.beginPath();f.moveTo(575,262);f.quadraticCurveTo(600,226,622,229);f.quadraticCurveTo(655,240,680,262);f.fill();
+gr=f.createLinearGradient(0,258,0,450);gr.addColorStop(0,'#4fc0d8');gr.addColorStop(1,'#1b8fbd');f.fillStyle=gr;f.fillRect(0,258,W,192);
+f.fillStyle='#ffffff66';for(const[x,y,l]of[[620,264,80],[636,271,54],[610,279,66],[640,288,38]])f.fillRect(x,y,l,2.5);
+f.save();f.translate(250,264);f.scale(.55,.55);poly('#fff',[[-34,-6],[38,-6],[28,10],[-26,10]]);f.fillStyle='#6b4a2b';f.fillRect(-2,-70,4,66);poly('#fffdf2',[[5,-66],[5,-14],[34,-14]]);poly('#e4472d',[[-5,-58],[-5,-14],[-25,-14]]);f.restore();
+[[300,'#2fa9cc',62,7],[338,'#1f93c0',84,9],[378,'#147bab',104,11],[416,'#0d6596',130,12]].forEach(([y,col,l,a],n)=>{const x0=-n*37;f.beginPath();f.moveTo(x0,450);f.lineTo(x0,y);for(let x=x0;x<W;x+=l){f.quadraticCurveTo(x+l*.3,y-a,x+l*.55,y-a*.2);f.quadraticCurveTo(x+l*.8,y+a*.6,x+l,y)}f.lineTo(W+l,450);f.fillStyle=col;f.fill();
+f.strokeStyle='#ffffff66';f.lineWidth=2;for(let x=x0;x<W;x+=l*2){f.beginPath();f.moveTo(x+l*.1,y-a*.15);f.quadraticCurveTo(x+l*.3,y-a*.8,x+l*.52,y-a*.15);f.stroke()}})}
+
+/* ---------- personnages ---------- */
+function gabian(o,t){const w=lent?0:Math.sin(t/110)*20;c.save();c.translate(o.x,o.y);c.rotate(o.rot||0);
+c.fillStyle='#7d8fa0';c.beginPath();c.moveTo(-6,-4);c.quadraticCurveTo(-30,-34-w,-62,-26-w*1.4);c.quadraticCurveTo(-36,-6,14,2);c.fill();
+c.fillStyle='#fff';c.beginPath();c.ellipse(0,4,36,17,-.08,0,7);c.fill();c.beginPath();c.moveTo(-28,2);c.lineTo(-54,-3);c.lineTo(-52,12);c.lineTo(-28,13);c.fill();
+c.fillStyle='#dfe8ee';c.beginPath();c.ellipse(-3,12,30,8,-.06,0,7);c.fill();
+c.fillStyle='#fff';c.beginPath();c.arc(33,-8,15,0,7);c.fill();
+c.fillStyle='#ffb400';c.beginPath();c.moveTo(45,-11);c.quadraticCurveTo(64,-10,66,0);c.quadraticCurveTo(56,-2,45,-1);c.fill();c.fillStyle='#e4472d';c.beginPath();c.arc(59,-2,2.6,0,7);c.fill();
+c.fillStyle='#12284b';c.beginPath();c.arc(37,-11,3.4,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(38,-12,1.1,0,7);c.fill();
+c.fillStyle='#a3b3c1';c.beginPath();c.moveTo(12,-3);c.quadraticCurveTo(-14,-46-w,-48,-44-w*1.6);c.quadraticCurveTo(-34,-10,-20,4);c.fill();c.fillStyle='#12284b';c.beginPath();c.moveTo(-48,-44-w*1.6);c.lineTo(-30,-37-w*1.3);c.lineTo(-37,-24-w);c.fill();c.restore()}
+function exocet(o,t){const w=lent?4:Math.sin(t/60+o.y)*6;c.save();c.translate(o.x,o.y);c.rotate(.08);
+c.fillStyle='#8fc7e0cc';c.beginPath();c.moveTo(-6,-2);c.quadraticCurveTo(8,-30-w,34,-34-w);c.quadraticCurveTo(30,-12,10,2);c.fill();
+c.fillStyle='#1d5f94';c.beginPath();c.moveTo(24,0);c.lineTo(44,-13);c.lineTo(38,1);c.lineTo(47,18);c.lineTo(24,4);c.fill();
+c.fillStyle='#2676b3';c.beginPath();c.moveTo(-32,1);c.quadraticCurveTo(-12,-14,30,-1);c.quadraticCurveTo(32,2,30,5);c.quadraticCurveTo(-10,15,-32,1);c.fill();
+c.fillStyle='#e8f5fb';c.beginPath();c.moveTo(-31,2);c.quadraticCurveTo(-4,4,30,3);c.quadraticCurveTo(-8,16,-31,2);c.fill();
+c.fillStyle='#fff';c.beginPath();c.arc(-20,-2,4,0,7);c.fill();c.fillStyle='#12284b';c.beginPath();c.arc(-21,-2,2.2,0,7);c.fill();
+c.fillStyle='#c9ecf7';c.beginPath();c.moveTo(-9,0);c.quadraticCurveTo(0,-26-w,24,-32-w*1.5);c.quadraticCurveTo(24,-10,8,4);c.fill();
+c.strokeStyle='#5aa3c9';c.lineWidth=1.6;for(const k of[0,1,2]){c.beginPath();c.moveTo(-4+k*4,0);c.lineTo(9+k*6,(-22+k*5)-w);c.stroke()}
+c.fillStyle='#8fc7e0';c.beginPath();c.moveTo(12,6);c.lineTo(24,17);c.lineTo(20,5);c.fill();c.restore()}
+function parasol(o,t){c.save();c.translate(o.x,o.y);c.rotate(lent?.3:Math.sin(t/300)*.35);c.fillStyle='#6b4a2b';c.fillRect(-2,-4,4,44);
+for(let i=0;i<4;i++){c.fillStyle=i%2?'#fff':'#e4472d';c.beginPath();c.moveTo(0,-26);c.arc(0,0,32,Math.PI+i*Math.PI/4,Math.PI+(i+1)*Math.PI/4);c.fill()}c.restore()}
+function peins(t){c.drawImage(fond,0,0,W,H);for(const o of items)(o.k==='p'?parasol:exocet)(o,t);gabian(g,t);
+c.textAlign='left';c.font='800 25px "Baloo 2",sans-serif';
+if(score!==null){c.fillStyle='#12284b';c.beginPath();c.roundRect(14,14,partie?250:150,42,14);c.fill();c.fillStyle='#fff';c.fillText('Score : '+score+(partie?' sur '+partie.but:''),28,44)}
+if(vies!==null){c.fillStyle='#12284b';c.beginPath();c.roundRect(650,14,136,42,14);c.fill();c.fillStyle='#fff';c.fillText('Vies : '+vies,668,44)}
+if(bulle){c.font='800 24px "Baloo 2",sans-serif';const l=c.measureText(bulle).width+36,x=Math.max(12,Math.min(W-l-12,g.x-20)),y=g.y>130?g.y-104:g.y+44;c.fillStyle='#fff';c.beginPath();c.roundRect(x,y,l,44,16);c.fill();c.fillStyle='#12284b';c.fillText(bulle,x+18,y+30)}}
+let avant=0;
+function boucle(t){const dt=Math.min(.05,(t-avant)/1000||0);avant=t;
+if(mode==='libre'||mode==='jeu')g.y=Math.max(70,Math.min(390,g.y+touche*430*dt));
+if(mode==='jeu')joue(dt);peins(t);requestAnimationFrame(boucle)}
+const scene=(y=230)=>{run++;g={x:150,y,rot:0};items=[];score=null;vies=null;bulle='';partie=null;attente=null;touche=0;neuf=true;met('arret')};
+// Le jeu ne répond aux flèches que si le programme est lancé.
+const actif=()=>mode==='libre'||mode==='jeu'||!!attente;
+function met(m){mode=m;const on=m!=='arret',e=$('#etat');e.textContent=on?'▶ En marche':'■ Arrêté';e.className='etat'+(on?' on':'');$('#voile').hidden=!neuf||on;$('#vt').textContent=etat.pas===4?'Règle ton code, puis clique sur « Vérifier mon jeu ».':'Pour le mettre en marche, clique sur « Lancer le programme ».';$('#manette').hidden=etat.pas>0&&etat.pas<4;for(const b of['#haut','#bas'])$(b).disabled=!actif()}
+const appui=id=>new Promise((r,j)=>{attente=d=>id===run?r(d):j(stop);met('demo')});
+function presse(d){touche=d;if(attente){const f=attente;attente=null;f(d)}}
+const stop=Symbol();
+const att=(ms,id)=>new Promise((r,j)=>setTimeout(()=>id===run?r():j(stop),ms));
+function va(o,to,ms,id){const de={...o},t0=performance.now();return new Promise((r,j)=>{const f=()=>{if(id!==run)return j(stop);const k=Math.min(1,(performance.now()-t0)/ms);for(const p in to)o[p]=de[p]+(to[p]-de[p])*k;k<1?setTimeout(f,16):r()};f()})}
+const poisson=(y,x=830)=>{const o={k:'s',x,y};items.push(o);return o},ote=o=>items=items.filter(i=>i!==o);
+
+/* ---------- épreuves ---------- */
+const LIG=[['mettre le score à 0','sc'],['faire apparaître un poisson volant','mv'],['ajouter 1 au score','sc'],['avancer le poisson volant jusqu’au gabian','mv']];
+const opt=(l,v)=>'<option value="">…</option>'+l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
+const E=[
+{t:'Le gabian vole à l’envers',q:'Lance le programme, puis appuie sur la flèche ↑. Observe le déplacement du gabian. Corrige ensuite l’instruction incorrecte et relance le programme.',
+ aide:'Lis chaque ligne comme une phrase : « quand on appuie sur ↑, … ». Que devrait faire le gabian quand on appuie sur ↑ ?',
+ vue:()=>`<div class="prog"><span class="b ev">quand on appuie sur ↑</span><span class="b mv in"><label for="e1">faire</label><select id="e1">${['descendre','monter','tourner'].map(x=>`<option${x===rep.e1?' selected':''}>${x}</option>`).join('')}</select></span><span class="b ev">quand on appuie sur ↓</span><span class="b mv in">faire descendre</span></div>`,
+ lie(){$('#e1').onchange=e=>rep.e1=e.target.value},
+ async test(id){const s=poisson(110,155);dis('Le programme est lancé. Appuie sur la flèche ↑ pour attraper le poisson volant.',0);bulle='Appuie sur ↑ !';
+  while(await appui(id)>0)await va(g,{y:Math.min(330,g.y+50)},250,id);bulle='';met('demo');
+  if(rep.e1==='tourner'){await va(g,{rot:6.28},900,id);g.rot=0;return[0,'Il tourne sur lui-même. Le poisson volant est au-dessus : il faut qu’il monte.']}
+  if(rep.e1==='descendre'){await va(g,{y:385},700,id);return[0,'On appuie sur ↑ et le gabian descend. Regarde la première instruction.']}
+  await va(g,{y:118},800,id);ote(s);bulle='Miam !';await att(500,id);return[1,'Le gabian obéit. Essaie les flèches ↑ et ↓ dans ton jeu. Tu viens de corriger un programme : les programmeurs font ça tous les jours.']}},
+{t:'Tout est dans le désordre',q:'Remets les instructions dans l’ordre. À la fin du programme, le gabian doit avoir mangé un poisson volant et le score doit être égal à 1.',
+ aide:'Le programme lit de haut en bas. Peut-on faire avancer un poisson volant qui n’est pas encore apparu ? Et que devient le score si on le remet à 0 à la fin ?',
+ vue:()=>`<div class="prog"><span class="b ev">quand le jeu démarre</span>${rep.ordre.map((n,i)=>`<div class="rang"><span class="b ${LIG[n][1]}">${LIG[n][0]}</span><button data-m="${i},-1" aria-label="Monter : ${LIG[n][0]}"${i?'':' disabled'}>▲</button><button data-m="${i},1" aria-label="Descendre : ${LIG[n][0]}"${i<3?'':' disabled'}>▼</button></div>`).join('')}</div>`,
+ lie(){document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.m.split(',').map(Number),o=rep.ordre;[o[i],o[i+d]]=[o[i+d],o[i]];scene();affiche();document.querySelector(`[data-m="${i+d},${d}"]:not(:disabled)`)?.focus()})},
+ async test(id){let s=null,mange=0,err='';score=7;bulle='';
+  for(const n of rep.ordre){await att(500,id);
+   if(n===0)score=0;
+   if(n===1){s=poisson(g.y+4,760);await att(400,id)}
+   if(n===3){if(!s){bulle='Quel poisson volant ?';await att(1100,id);err=err||'Le programme fait avancer un poisson volant qui n’existe pas encore.'}else{await va(s,{x:215},900,id);ote(s);mange=1;bulle='Miam !';await att(400,id);bulle=''}}
+   if(n===2){score++;if(!mange){bulle='Un point ? Mais je n’ai rien mangé !';await att(1300,id);bulle='';err=err||'Le point est compté avant que le poisson volant soit mangé.'}}}
+  await att(500,id);if(err)return[0,err];if(score!==1)return[0,`Le score affiche ${score}. À quel moment faut-il le remettre à 0 ?`];
+  return[1,'Un poisson volant, un point. L’ordre des instructions change tout.']}},
+{t:'Il a encore faim',q:'Le gabian veut 8 poissons volants. À chaque répétition, le programme en envoie 2. Indique le nombre de répétitions nécessaires.',
+ aide:'Une boucle refait ce qui est à l’intérieur. 1 tour donne 2 poissons volants, 2 tours en donnent 4. Continue jusqu’à 8.',
+ vue:()=>`<div class="prog"><span class="b ev">quand le jeu démarre</span><span class="b lo"><label for="e3">répéter</label><input id="e3" inputmode="numeric" maxlength="2" value="${rep.e3}" autocomplete="off"> fois</span><span class="b mv in">envoyer un poisson volant</span><span class="b mv in">envoyer un poisson volant</span></div>`,
+ lie(){$('#e3').oninput=e=>{rep.e3=e.target.value.replace(/\D/g,'');e.target.value=rep.e3}},
+ async test(id){const n=+rep.e3;if(!n)return[-1,'Écris un nombre dans le bloc « répéter ».'];score=0;const m=Math.min(n,8);
+  for(let i=0;i<m;i++){bulle='Tour '+(i+1);for(let k=0;k<2;k++){const s=poisson(g.y+4,620);await va(s,{x:215},330,id);ote(s);score++}}
+  await att(300,id);if(n===4){bulle='Parfait !';return[1,'4 tours de 2, cela fait 8 poissons volants avec trois blocs. C’est une boucle.']}
+  bulle=n<4?'J’ai encore faim…':'J’ai trop mangé !';return[0,`${n} ${n>1?'tours':'tour'}, cela fait ${n*2} poissons volants. Il en faut 8.`]}},
+{t:'Attention aux parasols',q:'Le vent emporte les parasols de la plage. Complète les règles du jeu : que doit-il se passer quand le gabian touche un poisson volant ? un parasol ?',
+ aide:'« Si… alors… » est une condition. Commence par le poisson volant : est-ce une bonne ou une mauvaise nouvelle ? Puis fais pareil pour le parasol.',
+ vue(){const o=['un poisson volant','un parasol'],a=['gagner 1 point','perdre 1 vie'],l=(n)=>`<span class="b co"><label for="s${n}">si le gabian touche</label><select id="s${n}">${opt(o,rep['s'+n])}</select></span><span class="b sc in"><label for="a${n}">alors</label><select id="a${n}">${opt(a,rep['a'+n])}</select></span>`;return`<div class="prog">${l(1)}${l(2)}</div>`},
+ lie(){for(const k of['s1','a1','s2','a2'])$('#'+k).onchange=e=>rep[k]=e.target.value},
+ async test(id){if(!(rep.s1&&rep.a1&&rep.s2&&rep.a2))return[-1,'Il reste une case vide.'];score=0;vies=3;
+  const regle=o=>{for(const n of[1,2])if(rep['s'+n]===o){if(rep['a'+n]==='gagner 1 point')score++;else vies--}};
+  for(const[o,k]of[['un poisson volant','s'],['un parasol','p']]){const i={k,x:760,y:g.y+4};items.push(i);await va(i,{x:215},950,id);ote(i);regle(o);bulle=k==='s'?'Miam !':'Aïe !';await att(800,id);bulle=''}
+  if(rep.s1===rep.s2)return[0,`Tes deux règles parlent de la même chose : ${rep.s1}. Il manque l’autre.`];
+  if(rep[rep.s1==='un poisson volant'?'a1':'a2']==='perdre 1 vie')return[0,'Le gabian mange un poisson volant et il perd une vie. Est-ce une bonne règle ?'];
+  if(score===1&&vies===2)return[1,'Un poisson volant rapporte un point, un parasol coûte une vie. Le jeu a maintenant ses règles.'];
+  return[0,`Après un poisson volant et un parasol : ${score} ${score>1?'points':'point'} et ${vies} vies. Est-ce juste ?`]}},
+{t:'Fais ton propre jeu',q:'Les réglages de départ ne permettent pas de gagner. Modifie-les pour créer un jeu que l’on peut gagner.',
+ aide:'Combien de poissons volants arrivent pendant la partie ? Avec un poisson volant toutes les 2 secondes, il en arrive 5 en 10 secondes. Compare avec le nombre demandé pour gagner.',
+ vue(){const[a,b,n]=rep.d,s=(id,l,v)=>`<select id="${id}">${l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select>`;return`<div class="prog"><span class="b lo"><label for="d0">envoyer un poisson volant toutes les</label>${s('d0',[1,2,3,4],a)} s</span><span class="b ev"><label for="d1">durée de la partie :</label>${s('d1',[10,20,30],b)} s</span><span class="b co"><label for="d2">gagné si le score arrive à</label><input id="d2" inputmode="numeric" maxlength="2" value="${n}" autocomplete="off"></span></div>`},
+ lie(){$('#d0').onchange=e=>rep.d[0]=+e.target.value;$('#d1').onchange=e=>rep.d[1]=+e.target.value;$('#d2').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');rep.d[2]=+e.target.value}},
+ async test(id){const[a,b,n]=rep.d;if(!n)return[-1,'Choisis combien de points il faut pour gagner.'];const m=Math.floor(b/a);bulle='Je compte…';await att(700,id);
+  if(n>m)return[0,`En ${b} secondes, il n’arrive que ${m} poissons volants. Impossible d’en attraper ${n} !`];
+  bulle='On peut gagner !';return[1,`${m} poissons volants arrivent, il en faut ${n} : ton jeu peut être gagné. ${n===m?'Mais il ne faudra en rater aucun !':n*2<m?'Il sera plutôt facile.':'Joli défi.'}`]}}];
+
+/* ---------- la partie ---------- */
+function lance([a,b,n]){scene();score=0;vies=3;partie={a,b,total:Math.floor(b/a),but:n,envoi:0,t:a-.4,p:a*.5-.4,ligne:1};neuf=false;met('jeu');dis('Ton jeu est lancé. Utilise les flèches ↑ et ↓.',0);cv.scrollIntoView({block:'nearest'})}
+const LIGNES=[105,195,285,370];
+function joue(dt){const p=partie,v=300;p.t+=dt;p.p+=dt;
+if(p.t>=p.a&&p.envoi<p.total){p.t-=p.a;p.envoi++;let l;do l=Math.floor(Math.random()*4);while(l===p.ligne);p.ligne=l;poisson(LIGNES[l]);if(p.envoi%2===0&&p.envoi<p.total){let m;do m=Math.floor(Math.random()*4);while(m===l);items.push({k:'p',x:830+p.a*v/2,y:LIGNES[m]})}}
+for(const o of[...items]){o.x-=v*dt;const dx=o.x-g.x-15,dy=o.y-g.y,pr=o.k==='p';if(Math.abs(dx)<(pr?42:52)&&Math.abs(dy)<(pr?34:40)){ote(o);if(pr){vies--;bulle='Aïe !'}else{score++;bulle=''}}else if(o.x<-50)ote(o)}
+if(vies<=0||score>=p.but||(p.envoi>=p.total&&!items.length)){const ok=score>=p.but&&vies>0;met('arret');items=[];bulle=ok?'Gagné !':'Encore une fois ?';const fini=partie;const fm=ok?`Gagné ! ${score} ${score>1?'poissons volants':'poisson volant'} sur ${p.but}. Ton programme marche, et c’est toi qui l’as réparé.`:`${vies<=0?'Trop de parasols.':'Il manquait '+(p.but-score)+(p.but-score>1?' poissons volants.':' poisson volant.')} Rejoue, ou change les réglages.`;dis(fm,ok);if(ok)victoire('Gagné !',fm.replace(/^Gagné.! /,''),'Rejouer',()=>lance([fini.a,fini.b,fini.but]))}}
+
+/* ---------- interface ---------- */
+function dis(m,ok){const d=$('#dit');if(d){d.textContent=m;d.className='dit'+(ok?' bon':'')}}
+function garde(){try{localStorage.setItem('jeu-en-panne',JSON.stringify({etat,rep}))}catch{}}
+function aide(t){$('#boite').textContent=t?'Aide : '+t:''}
+function navig(){const v=$('#suiv');v.hidden=etat.pas===4;v.disabled=!etat.fait[etat.pas];v.onclick=()=>aller(etat.pas+1);$('#nav').innerHTML=NOMS.map((n,i)=>`<button data-n="${i}" class="${etat.fait[i]?'ok':''}"${i===etat.pas?' aria-current="step"':''}>${i+1}. ${n}</button>`).join('');$('#revoir').onclick=accueil;document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>aller(+b.dataset.n))}
+function aller(i){etat.pas=i;scene();affiche();garde()}
+function affiche(){const i=etat.pas,e=E[i],f=etat.fait[i];navig();
+$('#fiche').innerHTML=`<div class="sur">Ton code<span>Étape ${i+1} sur 5</span></div><h2>${e.t}</h2><p style="margin-top:10px">${e.q}</p>${e.vue()}<div class="act"><button class="go" id="tester">${i===4?'Vérifier mon jeu':'Lancer le programme'}</button></div><p class="dit" id="dit"></p><div id="suite"></div>`;
+e.lie();$('.prog').oninput=$('.prog').onchange=modifie;$('#tester').onclick=teste;aide('');$('#aide').onclick=()=>aide($('#boite').textContent?'':e.aide);if(f)suite()}
+// Modifier le code arrête le jeu : il faut relancer le programme pour voir l’effet.
+function modifie(){if(!neuf)scene();$('#tester').disabled=false;dis('',0);if(etat.pas===4)$('#suite').innerHTML=''}
+async function teste(){const i=etat.pas,e=E[i];scene();neuf=false;met('demo');const id=run;cv.scrollIntoView({block:'nearest'});$('#tester').disabled=true;$('#suite').innerHTML='';dis('Le programme tourne. Regarde bien.',0);
+try{let[ok,m]=await e.test(id);if(ok<0){neuf=true;dis(m,0)}else{if(!etat.fait[i])etat.essais[i]++;if(ok){if(!etat.fait[i])etat.fait[i]=etat.essais[i];navig();suite()}else{etat.fait[i]=0;navig();if(etat.essais[i]>1)aide(e.aide)}dis(m,ok)}
+met(i===0&&ok>0?'libre':'arret');garde();if(ok>0&&i<4){await att(700,id);victoire(`Étape ${i+1} réussie !`,m,i===3?'Passer au défi':'Étape suivante',()=>aller(i+1))}}catch(x){if(x!==stop)throw x}const b=$('#tester');if(b&&id===run)b.disabled=false}
+function suite(){const i=etat.pas,s=$('#suite');if(i<4)return;
+s.innerHTML=`<div class="act" style="margin:14px 0"><button class="next" id="jouer">Jouer à mon jeu</button></div><p>Fais essayer ton jeu à un camarade. Pour jouer au sien, recopie ses réglages dans ton code.</p><h3 style="margin-top:20px;font-size:21px">Mes étapes</h3><ul class="res">${NOMS.map((n,k)=>`<li><strong>${n}</strong><span>${etat.fait[k]?(etat.fait[k]===1?'réussi du premier coup':'réussi en '+etat.fait[k]+' essais'):'à faire'}</span></li>`).join('')}</ul>`;
+const valide=[...rep.d];$('#jouer').onclick=()=>lance(valide)}
+for(const[b,d]of[['#haut',-1],['#bas',1]]){const e=$(b);e.onpointerdown=v=>{v.preventDefault();if(e.disabled)return;e.setPointerCapture(v.pointerId);presse(d)};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>touche=0;e.onkeydown=v=>{if(v.key===' '||v.key==='Enter'){v.preventDefault();if(!v.repeat)presse(d)}};e.onkeyup=()=>touche=0}
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(actif()&&!e.repeat&&(e.key==='ArrowUp'||e.key==='ArrowDown'))presse(e.key==='ArrowUp'?-1:1);if(actif()&&/^Arrow(Up|Down)$/.test(e.key))e.preventDefault()});
+addEventListener('keyup',e=>{if(/^Arrow/.test(e.key))touche=0});addEventListener('blur',()=>touche=0);
+/* ---------- fenêtre de victoire ---------- */
+const fige=b=>{for(const e of document.querySelectorAll('header,main,.prof'))e.inert=b};
+// L’image est une vraie scène du jeu, dessinée puis effacée.
+function photo(b,x,y,it){const m=[g,items,bulle,score,vies,partie];g={x,y,rot:0};items=it;bulle=b;score=vies=partie=null;peins(0);const u=cv.toDataURL('image/jpeg',.9);[g,items,bulle,score,vies,partie]=m;return u}
+function victoire(titre,texte,bouton,suite){$('.victoire')?.remove();fige(true);const v=document.createElement('div');v.className='victoire';
+const col=['#ffd23f','#e4472d','#1d62b8','#0b7568','#7a3d9e'];
+v.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="vh" tabindex="-1"><img src="${photo('Bravo !',360,170,[{k:'s',x:560,y:120},{k:'s',x:610,y:215},{k:'s',x:180,y:215}])}" alt="">${Array.from({length:26},(_,i)=>`<i class="conf" style="left:${(i*37)%100}%;background:${col[i%5]};animation-delay:${(i*7%13)/12}s"></i>`).join('')}<div class="t"><h2 id="vh">${titre}</h2><p>${texte}</p><div class="act"><button id="vr">${etat.pas===0?'Essayer les flèches':'Rester ici'}</button><button class="go" id="vs">${bouton}</button></div></div></div>`;
+document.body.append(v);const ferme=()=>{v.remove();fige(false)};$('#vr').onclick=()=>{ferme();(etat.pas<4?$('#suiv'):$('#tester')).focus({preventScroll:true})};$('#vs').onclick=()=>{ferme();suite()};v.onkeydown=e=>{if(e.key==='Escape')$('#vr').click()};v.firstChild.focus({preventScroll:true})}
+/* ---------- accueil ---------- */
+const ETAPES=['Corriger une erreur dans le code','Remettre les instructions dans l’ordre','Répéter des instructions','Choisir les règles du jeu','Régler ton propre jeu et y jouer'];
+function accueil(){document.querySelector('.accueil')?.remove();scene();affiche();
+const img=photo('Mon jeu est en panne !',150,180,[{k:'s',x:560,y:110},{k:'s',x:660,y:300},{k:'p',x:440,y:330}]);
+for(const e of document.querySelectorAll('header,main,.prof'))e.inert=true;
+const a=document.createElement('div');a.className='accueil';a.tabIndex=-1;a.setAttribute('role','dialog');a.setAttribute('aria-labelledby','at');
+a.innerHTML=`<div><img src="${img}" alt="Le gabian vole au-dessus de la mer et dit : « Mon jeu est en panne ! »"><div><h1 id="at">Bienvenue dans Le jeu en panne</h1><p>Un gabian doit attraper des poissons volants. Mais son jeu ne fonctionne plus, car le code contient des erreurs.</p><p>Tu vas réparer le jeu, puis créer le tien. Il y a 5 étapes :</p><ol>${ETAPES.map(x=>`<li>${x}</li>`).join('')}</ol><button class="go" id="entrer">Commencer</button><p style="margin:14px 0 0">Durée : environ 15 minutes.</p></div></div>`;
+document.body.append(a);$('#entrer').onclick=()=>{a.remove();tuto(0)};a.focus({preventScroll:true})}
+/* ---------- tutoriel ---------- */
+const GUIDE=[
+['#ecran','Ton jeu','<p>C’est ici que le gabian vole.</p><p>Au départ, le jeu est arrêté. C’est normal.</p>'],
+['#fiche','Ton code','<p>Le code est une liste d’instructions. Le jeu fait exactement ce qui est écrit, même quand il y a une erreur.</p><p>C’est ici que tu fais tes corrections.</p>'],
+['#tester','Le bouton pour lancer','<p>Clique sur ce bouton pour mettre le jeu en marche avec ton code. Regarde alors ce qui se passe dans la fenêtre du jeu.</p><p>Si tu changes le code, il faut le relancer.</p>']];
+function tuto(n){document.querySelectorAll('.nuit,.guide').forEach(e=>e.remove());document.querySelectorAll('.vise').forEach(e=>e.classList.remove('vise'));const fini=n>=GUIDE.length;
+for(const e of document.querySelectorAll('header,main,.prof'))e.inert=!fini;onresize=null;
+if(fini){etat.vu=true;garde();scrollTo(0,0);$('#tester').focus({preventScroll:true});return}
+if(n===0){scene();affiche()}
+const[q,t,h]=GUIDE[n],v=$(q),nuit=document.createElement('div'),b=document.createElement('div');nuit.className='nuit';b.className='guide';b.tabIndex=-1;b.setAttribute('role','dialog');b.setAttribute('aria-labelledby','gt');v.classList.add('vise');
+b.innerHTML=`<h2 id="gt">${t}</h2>${h}<div class="act"><span>${n+1} sur ${GUIDE.length}</span><span class="act" style="margin:0">${n?'<button id="gp">Précédent</button>':'<button id="gp">Passer</button>'}<button class="next" id="gs">${n===GUIDE.length-1?'C’est parti':'Suivant'}</button></span></div>`;
+document.body.append(nuit,b);$('#gp').onclick=()=>tuto(n?n-1:GUIDE.length);$('#gs').onclick=()=>tuto(n+1);
+const place=()=>{const a=v.getBoundingClientRect(),w=b.offsetWidth,k=b.offsetHeight,f=$('#fiche').getBoundingClientRect(),Y=scrollY;let x,y;
+if(innerWidth<=820){b.classList.add(n?'b0':'h');x=16;y=n?a.top-k-20:a.bottom+20}
+else if(n===0){b.classList.add('g');x=Math.min(a.right+20,innerWidth-w-12);y=a.top+20}
+else{b.classList.add('d');x=Math.max(12,f.left-w-20);y=n===2?a.bottom-k+20:a.top+20;b.style.setProperty('--f',n===2?k-58+'px':'34px')}
+y=Math.max(12,y+Y);b.style.left=x+'px';b.style.top=y+'px';
+// On amène à l’écran la fenêtre du tutoriel et le panneau dont elle parle.
+const haut=Math.min(y,a.top+Y)-12,bas=Math.max(y+k,n===2?a.bottom+Y:y+k)+12;scrollTo(0,Math.max(0,bas-haut<=innerHeight?(bas<=innerHeight?0:haut):bas-innerHeight))};
+place();onresize=place;b.focus({preventScroll:true})}
+function debut(d){let s=d&&d.etat?d:null;if(!s)try{s=JSON.parse(localStorage.getItem('jeu-en-panne'))}catch{}if(s&&s.etat&&s.rep){etat=s.etat;Object.assign(rep,s.rep);for(const k of['s1','s2'])if(/sardine|pigeon/.test(rep[k]))rep[k]='un poisson volant'}scene();affiche();requestAnimationFrame(boucle);if(!etat.vu)(document.fonts?.ready||Promise.resolve()).then(accueil)}
+const h=window.claude?.hot;h?.snapshot?.(()=>({etat,rep}));h?.ready?h.ready(debut):debut(h?.data);
+}
+</script></body></html>
